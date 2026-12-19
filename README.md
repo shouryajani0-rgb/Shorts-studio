@@ -1,26 +1,3 @@
 # Shorts Studio
 
-A free-first short-form video planning workspace.
-
-## Current MVP
-- Create an editable four-part short-video outline from a topic and audience.
-- Edit scene titles, visual directions, and voiceover copy.
-- Preview the script with the device/browser speech synthesis engine.
-- Export a plain-text script or JSON project file.
-
-## Run locally
-```bash
-npm install
-npm run dev
-```
-
-## Build
-```bash
-npm run build
-```
-
-## Important limitations
-The outline builder is a local template-based drafting aid, not a connected generative-AI model. Voice preview uses the browser's speech engine and does not create a downloadable voice track. Video rendering, stock-media retrieval, and external AI integrations are not included yet.
-
-## Stack
-React + Vite + Lucide React.
+A footage-first vertical Shorts renderer alongside the existing React/Vite planning UI. It retrieves moving stock clips from Pexels, creates narration, burns captions into footage, and exports an MP4.\n\n## Python video renderer\n\nRequires Python 3.10+ and internet access.\n\n```bash\npython -m venv .venv\nsource .venv/bin/activate  # Windows: .venv\\Scripts\\activate\npip install -r requirements.txt\npython app.py\n```\n\nOpen http://localhost:5000. Obtain a free Pexels API key at https://www.pexels.com/api/ and paste it into the form. The key is used only for the current render and is not persisted.\n\n## Rendering notes\n\n- Uses real, moving Pexels stock footage, cropped to 1080x1920 at 30 fps.\n- Narration uses the community-maintained `edge-tts` package and Microsoft's Edge online speech endpoint. This is not an official Microsoft developer API; availability and terms may change.\n- The script generator is a lightweight template in this MVP, not a connected LLM.\n- Music is not bundled. Add music you have rights to use after export.\n- Review each clip and verify its license/usage requirements before publishing.\n\n## Deployment\n\nThe included `render.yaml` can be used as a Render Blueprint. Free Render services may sleep when idle and have limited CPU, memory, and request duration; a render may time out for longer videos.\n
