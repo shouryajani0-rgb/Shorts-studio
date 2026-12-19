@@ -1,0 +1,1 @@
+services:\n  - type: web\n    name: shorts-studio\n    runtime: python\n    plan: free\n    buildCommand: pip install -r requirements.txt\n    startCommand: python app.py\n    healthCheckPath: /\n
