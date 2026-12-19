@@ -1,1 +1,5 @@
-Flask==3.1.0\nrequests==2.32.3\nedge-tts==7.2.3\nPillow==11.1.0\nimageio-ffmpeg==0.6.0\n
+Flask==3.1.0
+requests==2.32.3
+edge-tts==7.2.3
+Pillow==11.1.0
+imageio-ffmpeg==0.6.0
