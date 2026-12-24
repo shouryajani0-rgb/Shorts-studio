@@ -146,7 +146,12 @@ def import_url():
   return jsonify(id=token,name=path.name,duration=round(d,2),transcript=transcript)
  except Exception as e:
   shutil.rmtree(folder,ignore_errors=True)
-  return jsonify(error="Import failed: "+str(e)[-800:]+". Try a permitted upload or paste a transcript."),400
+  detail=str(e)
+  if re.search(r"(HTTP Error 403|403 Forbidden|status code 403)",detail,re.I):
+   message="The video host refused the import request (HTTP 403). This can happen when a platform blocks automated access. ClipForge cannot override that restriction. Upload a video file you own or have permission to edit, or paste its transcript after uploading."
+  else:
+   message="Import failed: "+detail[-800:]+". Try uploading a video file you own or have permission to edit, or paste a transcript."
+  return jsonify(error=message),400
 @app.post("/api/analyze")
 def analyze():
  data=request.json or {}; job=jobs.get(data.get("id"))
