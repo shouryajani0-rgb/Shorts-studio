@@ -14,8 +14,11 @@ app.config["MAX_CONTENT_LENGTH"]=int(os.getenv("MAX_UPLOAD_MB","500"))*1024*1024
 jobs={}; ALLOWED={".mp4",".mov",".mkv",".webm",".m4v"}
 HOOK={"secret","mistake","shocking","surprising","never","why","how","truth","finally","insane","important","nobody","actually","instead","fastest","worst","best","changed"}
 
-def run(cmd):
- r=subprocess.run(cmd,capture_output=True,text=True)
+def run(cmd, timeout=900):
+ try:
+  r=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout)
+ except subprocess.TimeoutExpired:
+  raise RuntimeError("Processing timed out. Try a shorter video or clip.")
  if r.returncode: raise RuntimeError((r.stderr or r.stdout or "Command failed")[-1400:])
  return r.stdout.strip()
 def duration(path):
@@ -50,16 +53,43 @@ def parse_transcript(raw,dur):
   x["end"]=min(dur,max(x["start"]+3,rows[i+1]["start"] if i+1<len(rows) else x["start"]+9))
  return rows
 def local_rank(rows,dur):
- out=[]
- for i,x in enumerate(rows):
-  words=re.findall(r"[a-z']+",x["text"].lower())
-  if not words:continue
-  hooks=sum(w in HOOK for w in words)
-  score=min(10,round(4+hooks*.7+(1.2 if "?" in x["text"] else 0)+(.7 if "!" in x["text"] else 0)+min(len(words)/18,1.4),1))
-  a=max(0,x["start"]-2); b=min(dur,max(x["end"]+2,a+12))
-  if b-a>58:b=a+58
-  out.append({"id":str(i),"start":round(a,2),"end":round(b,2),"duration":round(b-a,1),"score":score,"reason":"Strong hook or emphasis" if hooks or "?" in x["text"] else "Self-contained transcript segment","text":x["text"]})
- return sorted(out,key=lambda x:x["score"],reverse=True)[:12]
+ # Build overlapping, context-rich windows instead of selecting isolated transcript lines.
+ out=[]; seen=set()
+ for i,row in enumerate(rows):
+  start=max(0,row["start"]-3)
+  for j in range(i,min(len(rows),i+12)):
+   end=min(dur,rows[j]["end"]+2)
+   length=end-start
+   if length<15: continue
+   if length>55: break
+   group=rows[i:j+1]
+   text=" ".join(x["text"] for x in group)
+   words=re.findall(r"[a-z']+",text.lower())
+   if len(words)<12: continue
+   hooks=sum(w in HOOK for w in words)
+   questions=text.count("?"); emphasis=text.count("!")
+   # Favor complete, self-contained moments with a strong opening and useful context.
+   score=4.2+min(hooks*.55,2.2)+min(questions*.35,.7)+min(emphasis*.2,.4)
+   score+=min(len(set(words))/35,1.0)+min(len(words)/95,.8)
+   score=round(min(9.8,score),1)
+   key=(round(start/8),round(end/8))
+   if key in seen: continue
+   seen.add(key)
+   out.append({"id":str(i)+"-"+str(j),"start":round(start,2),"end":round(end,2),
+    "duration":round(length,1),"score":score,
+    "reason":"Strong hook, emphasis and enough surrounding context" if hooks or questions else "Context-rich transcript segment",
+    "text":text[:500]})
+ # Remove near-duplicate overlapping windows, keeping the stronger candidate.
+ out.sort(key=lambda x:x["score"],reverse=True); selected=[]
+ for item in out:
+  overlap=False
+  for chosen in selected:
+   intersection=max(0,min(item["end"],chosen["end"])-max(item["start"],chosen["start"]))
+   union=max(item["end"],chosen["end"])-min(item["start"],chosen["start"])
+   if union and intersection/union>.65: overlap=True; break
+  if not overlap:selected.append(item)
+  if len(selected)==8:break
+ return selected
 def ai_rank(rows,dur):
  key=os.getenv("GEMINI_API_KEY")
  if not key:return None
@@ -99,7 +129,7 @@ def upload():
 @app.post("/api/import-url")
 def import_url():
  url=(request.json or {}).get("url","").strip()
- if not re.match(r"^https?://",url):return jsonify(error="Enter a valid http(s) URL."),400
+ if len(url)>2048 or not re.match(r"^https?://",url):return jsonify(error="Enter a valid http(s) URL under 2,048 characters."),400
  token=uuid.uuid4().hex; folder=UPLOADS/token; folder.mkdir()
  try:
   run(["yt-dlp","--no-playlist","-f","bv*[height<=1080]+ba/b[height<=1080]/best","--merge-output-format","mp4","-o",str(folder/"video.%(ext)s"),url])
@@ -134,8 +164,8 @@ def render_clip():
   a,b=float(data["start"]),float(data["end"]); dur=job["duration"]
   if a<0 or b<=a or b>dur+.5 or b-a>90:return jsonify(error="Invalid clip range (maximum 90 seconds)."),400
   token=uuid.uuid4().hex[:12]; out=OUTPUTS/("clip_"+token+".mp4")
-  vf="crop='min(iw,ih*9/16)':'min(ih,iw*16/9)',scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
-  run(["ffmpeg","-y","-ss",str(a),"-i",str(job["path"]),"-t",str(b-a),"-vf",vf,"-c:v","libx264","-preset","veryfast","-crf","23","-c:a","aac","-b:a","128k","-movflags","+faststart",str(out)])
+  vf="crop='min(iw,ih*9/16)':ih:(iw-ow)/2:0,scale=1080:1920"
+  run(["ffmpeg","-y","-ss",str(a),"-i",str(job["path"]),"-t",str(b-a),"-vf",vf,"-c:v","libx264","-preset","veryfast","-crf","23","-threads","2","-c:a","aac","-b:a","128k","-movflags","+faststart",str(out)],timeout=600)
   sub=OUTPUTS/("clip_"+token+".srt"); caption=str(data.get("caption","")).strip()
   if caption:sub.write_text("1\n"+srt_time(0)+" --> "+srt_time(b-a)+"\n"+caption+"\n",encoding="utf-8")
   return jsonify(video="/download/"+out.name,subtitle="/download/"+sub.name if sub.exists() else None)
