@@ -39,3 +39,9 @@ The Android APK is a lightweight client; FFmpeg and video analysis run on the se
 - Set `MAX_UPLOAD_MB` to the upload size you can support.
 
 After deployment, copy the service's HTTPS URL into the Android app. The free hosting tier may sleep when idle and uses temporary storage; uploaded videos and rendered clips are not permanent. This starter has no user accounts, authentication, or multi-user isolation, so do not expose it publicly for sensitive/private videos without adding those controls.
+
+## Private, single-user deployment
+
+The Render Blueprint at the repository root creates a private-by-password backend. It generates `APP_PASSWORD` and `SECRET_KEY` values automatically. After deployment, open the service's Environment page in Render and reveal/copy `APP_PASSWORD`; enter that password on the ClipForge sign-in screen. Keep it private. The APK uses the deployed HTTPS service URL and stores the server address locally; the password is handled by the server's secure session cookie.
+
+The app is intended for one owner, but this is password protection rather than a full user-management system. Do not share the password. The free host may sleep while idle and local container storage may be temporary, so download finished clips promptly. No Gemini key is required; transcript-based local ranking works without one.
