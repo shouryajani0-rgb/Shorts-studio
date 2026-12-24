@@ -2,6 +2,7 @@ package com.shortsstudio.clipforge;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
 import android.graphics.Color;
 import android.content.Intent;
 import android.net.Uri;
@@ -14,6 +15,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> uploadCallback;
     private static final int PICK_FILE = 42;
     private String serverHost = "";
+    private int serverPort = 443;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -79,6 +81,7 @@ public class MainActivity extends Activity {
     private void open(String address) {
         if (!validServer(address)) { showSetup(); return; }
         serverHost = Uri.parse(address).getHost();
+        serverPort = Uri.parse(address).getPort() == -1 ? 443 : Uri.parse(address).getPort();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -110,13 +113,14 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setSafeBrowsingEnabled(true);
+        if (Build.VERSION.SDK_INT >= 26) settings.setSafeBrowsingEnabled(true);
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 boolean trusted = "https".equalsIgnoreCase(uri.getScheme())
-                    && serverHost.equalsIgnoreCase(uri.getHost());
+                    && serverHost.equalsIgnoreCase(uri.getHost())
+                    && (uri.getPort() == -1 ? 443 : uri.getPort()) == serverPort;
                 if (!trusted) Toast.makeText(MainActivity.this, "Only your configured HTTPS server is allowed inside ClipForge.", Toast.LENGTH_LONG).show();
                 return !trusted;
             }
