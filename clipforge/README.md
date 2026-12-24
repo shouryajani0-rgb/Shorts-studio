@@ -25,3 +25,17 @@ URL importing uses yt-dlp and attempts to retrieve English auto-captions where a
 Exports are 9:16 MP4 files. If caption text is entered for a moment, ClipForge also creates a downloadable SRT sidecar; captions are not burned into the MP4 in this version.
 
 The included Dockerfile installs FFmpeg. For public deployment, use a persistent volume, set a strong SECRET_KEY, and add authentication and rate limiting. This starter stores files locally and does not include user accounts.
+
+## Deploy the backend for the Android app
+
+The Android APK is a lightweight client; FFmpeg and video analysis run on the server. Deploy the `clipforge` folder as a Docker web service (for example, from the `clipforge-app` branch on Render):
+
+- Runtime: Docker
+- Dockerfile path: `clipforge/Dockerfile`
+- Docker context: `clipforge`
+- Health-check path: `/health`
+- Set `SECRET_KEY` to a long random value.
+- Optional: set `GEMINI_API_KEY` for AI-assisted moment ranking. Without it, local transcript ranking is used.
+- Set `MAX_UPLOAD_MB` to the upload size you can support.
+
+After deployment, copy the service's HTTPS URL into the Android app. The free hosting tier may sleep when idle and uses temporary storage; uploaded videos and rendered clips are not permanent. This starter has no user accounts, authentication, or multi-user isolation, so do not expose it publicly for sensitive/private videos without adding those controls.
