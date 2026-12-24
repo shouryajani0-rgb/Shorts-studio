@@ -9,9 +9,7 @@ services:
     envVars:
       - key: SECRET_KEY
         generateValue: true
-      - key: APP_PASSWORD
         generateValue: true
-      - key: COOKIE_SECURE
-        value: "1"
       - key: MAX_UPLOAD_MB
         value: "300"
+
