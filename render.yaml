@@ -1,8 +1,17 @@
 services:
   - type: web
-    name: shorts-studio
-    runtime: python
+    name: clipforge-private
+    runtime: docker
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: python app.py
-    healthCheckPath: /
+    dockerfilePath: ./clipforge/Dockerfile
+    dockerContext: ./clipforge
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_PASSWORD
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "300"
