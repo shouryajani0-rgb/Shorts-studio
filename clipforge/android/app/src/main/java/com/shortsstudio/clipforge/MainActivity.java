@@ -15,12 +15,15 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> uploadCallback;
     private static final int PICK_FILE = 42;
     private String serverHost = "";
+    private static final String DEFAULT_SERVER = "https://clipforge-private-puit.onrender.com";
     private int serverPort = 443;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        String saved = getPreferences(0).getString("server", "");
-        if (saved.isEmpty()) showSetup(); else open(saved);
+        String saved = getPreferences(0).getString("server", DEFAULT_SERVER);
+        if (saved.isEmpty()) saved = DEFAULT_SERVER;
+        getPreferences(0).edit().putString("server", saved).apply();
+        open(saved);
     }
 
     private boolean validServer(String value) {
