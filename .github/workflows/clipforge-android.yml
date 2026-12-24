@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - 'clipforge/android/**'
+      - 'clipforge/app.py'
+      - 'clipforge/templates/**'
+      - 'render.yaml'
       - '.github/workflows/clipforge-android.yml'
 permissions:
   contents: read
