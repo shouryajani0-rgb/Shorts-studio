@@ -48,6 +48,7 @@ def parse_transcript(raw,dur):
      j,t=before[-1]; k,u=after[0]; x["start"]=t+(u-t)*(i-j)/(k-j)
     elif before:x["start"]=before[-1][1]+5
     else:x["start"]=max(0,known[0][1]-5)
+ rows.sort(key=lambda x:x["start"])
  for i,x in enumerate(rows):
   x["start"]=max(0,min(float(x["start"]),max(0,dur-1)))
   x["end"]=min(dur,max(x["start"]+3,rows[i+1]["start"] if i+1<len(rows) else x["start"]+9))
@@ -112,6 +113,9 @@ def captions(path):
   line=re.sub(r"<[^>]+>","",line)
   if line and (not lines or lines[-1]!=line):lines.append(line)
  return "\n".join(lines)
+
+@app.get("/health")
+def health():return jsonify(status="ok",service="clipforge")
 
 @app.get("/")
 def home():return render_template("index.html")
