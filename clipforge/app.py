@@ -2,17 +2,14 @@ import json, os, re, shutil, subprocess, uuid
 from pathlib import Path
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request, send_from_directory, session, redirect, url_for
+from flask import Flask, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
 
 load_dotenv()
 ROOT=Path(__file__).resolve().parent
 UPLOADS=ROOT/"data"/"uploads"; OUTPUTS=ROOT/"data"/"clips"
 for p in (UPLOADS,OUTPUTS): p.mkdir(parents=True,exist_ok=True)
-app=Flask(__name__); app.secret_key=os.getenv("SECRET_KEY","local-dev-only")
-app.config.update(SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE="Lax",SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE","1")=="1")
-APP_PASSWORD=os.getenv("APP_PASSWORD","")
-LOGIN_ATTEMPTS={}
+app=Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"]=int(os.getenv("MAX_UPLOAD_MB","500"))*1024*1024
 jobs={}; ALLOWED={".mp4",".mov",".mkv",".webm",".m4v"}
 HOOK={"secret","mistake","shocking","surprising","never","why","how","truth","finally","insane","important","nobody","actually","instead","fastest","worst","best","changed"}
@@ -119,39 +116,6 @@ def captions(path):
 
 @app.get("/health")
 def health():return jsonify(status="ok",service="clipforge")
-
-@app.before_request
-def require_personal_login():
- if request.endpoint in ("health","login","login_post","static") or request.path.startswith("/static/"):
-  return None
- if not APP_PASSWORD:
-  if request.path.startswith("/api/"):return jsonify(error="Server owner must configure APP_PASSWORD."),503
-  return "Server setup incomplete: configure APP_PASSWORD.",503
- if not session.get("authenticated"):
-  if request.path.startswith("/api/"):return jsonify(error="Please sign in to your private ClipForge server."),401
-  return redirect(url_for("login"))
- return None
-
-@app.get("/login")
-def login():return render_template("login.html")
-
-@app.post("/login")
-def login_post():
- ip=request.headers.get("X-Forwarded-For",request.remote_addr or "unknown").split(",")[0].strip()
- count,until=LOGIN_ATTEMPTS.get(ip,(0,0))
- import time
- now=time.time()
- if now<until:return jsonify(error="Too many attempts. Wait a few minutes and retry."),429
- supplied=(request.form.get("password") or ((request.get_json(silent=True) or {}).get("password","")))
- import hmac
- if not hmac.compare_digest(supplied,APP_PASSWORD):
-  count+=1; LOGIN_ATTEMPTS[ip]=(count,now+300 if count>=8 else 0)
-  return jsonify(error="Incorrect password."),401
- LOGIN_ATTEMPTS.pop(ip,None); session.clear(); session["authenticated"]=True
- return jsonify(ok=True)
-
-@app.post("/logout")
-def logout():session.clear();return redirect(url_for("login"))
 
 @app.get("/")
 def home():return render_template("index.html")
