@@ -142,7 +142,7 @@ def login_post():
  import time
  now=time.time()
  if now<until:return jsonify(error="Too many attempts. Wait a few minutes and retry."),429
- supplied=(request.form.get("password") or (request.json or {}).get("password",""))
+ supplied=(request.form.get("password") or ((request.get_json(silent=True) or {}).get("password","")))
  import hmac
  if not hmac.compare_digest(supplied,APP_PASSWORD):
   count+=1; LOGIN_ATTEMPTS[ip]=(count,now+300 if count>=8 else 0)
