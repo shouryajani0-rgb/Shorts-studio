@@ -122,7 +122,7 @@ def health():return jsonify(status="ok",service="clipforge")
 
 @app.before_request
 def require_personal_login():
- if request.endpoint in ("health","login","static") or request.path.startswith("/static/"):
+ if request.endpoint in ("health","login","login_post","static") or request.path.startswith("/static/"):
   return None
  if not APP_PASSWORD:
   if request.path.startswith("/api/"):return jsonify(error="Server owner must configure APP_PASSWORD."),503
